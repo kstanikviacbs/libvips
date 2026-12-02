@@ -1249,7 +1249,6 @@ class TestForeign:
 
     @skip_if_no("svgload")
     def test_svgload_high_bitdepth_alpha(self):
-        # semi-transparent fills keep their colour in scRGB output
         fills = [("#3273a8", 0.1), ("#3273a8", 0.5), ("#3273a8", 0.8),
                  ("#ffffff", 0.3), ("#ff0000", 0.5), ("#1d1d1d", 0.2)]
         rects = "".join(f'<rect x="{i * 4}" width="4" height="4" '

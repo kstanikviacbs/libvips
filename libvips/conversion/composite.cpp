@@ -501,8 +501,7 @@ vips_composite_clip_color(double *c)
 	double n = vips_composite_min3(c[0], c[1], c[2]);
 	double x = vips_composite_max3(c[0], c[1], c[2]);
 
-	/* A grey has l == n == x, so the divisors are 0 for a grey that
-	 * rounding pushed just outside 0 - 1.
+	/* l == n == x for greys.
 	 */
 	if (n < 0) {
 		double t = l - n;
@@ -788,9 +787,7 @@ vips_composite_base_blend(VipsCompositeBase *composite,
 		break;
 
 	default:
-		/* The PDF modes are a bit different. The blend function takes
-		 * the unpremultiplied colours: the result is weighted by both
-		 * alphas below, so premultiplied ones would count them twice.
+		/* The PDF modes are a bit different.
 		 */
 		aR = aA + aB * (1 - aA);
 		vips_composite_unpremultiply(As, A, aA, bands);
@@ -826,8 +823,6 @@ vips_composite_base_blend(VipsCompositeBase *composite,
 			break;
 
 		case VIPS_BLEND_MODE_COLOUR_DODGE:
-			/* PDF: a black backdrop stays black, even under white.
-			 */
 			for (int b = 0; b < bands; b++)
 				if (Bb[b] <= 0)
 					f[b] = 0;
@@ -838,8 +833,6 @@ vips_composite_base_blend(VipsCompositeBase *composite,
 			break;
 
 		case VIPS_BLEND_MODE_COLOUR_BURN:
-			/* PDF: a white backdrop stays white, even under black.
-			 */
 			for (int b = 0; b < bands; b++)
 				if (Bb[b] >= 1)
 					f[b] = 1;
@@ -1078,21 +1071,21 @@ vips_composite_base_blend3(VipsCompositeSequence *seq,
 		break;
 
 	default:
-		/* The PDF modes are a bit different. The blend function takes
-		 * the unpremultiplied colours: the result is weighted by both
-		 * alphas below, so premultiplied ones would count them twice.
+		/* The PDF modes are a bit different.
 		 */
 		aR = aA + aB * (1 - aA);
 		As = A;
-		Bb = B;
 		if (aA > 0)
 			As /= aA;
 		else
-			As *= 0;
+			for (int b = 0; b < 3; b++)
+				As[b] = 0;
+		Bb = B;
 		if (aB > 0)
 			Bb /= aB;
 		else
-			Bb *= 0;
+			for (int b = 0; b < 3; b++)
+				Bb[b] = 0;
 
 		switch (mode) {
 		case VIPS_BLEND_MODE_MULTIPLY:
@@ -1118,8 +1111,6 @@ vips_composite_base_blend3(VipsCompositeSequence *seq,
 			break;
 
 		case VIPS_BLEND_MODE_COLOUR_DODGE:
-			/* PDF: a black backdrop stays black, even under white.
-			 */
 			f = As < 1
 				? VIPS_MIN(1, Bb / (1 - As))
 				: 1;
@@ -1127,8 +1118,6 @@ vips_composite_base_blend3(VipsCompositeSequence *seq,
 			break;
 
 		case VIPS_BLEND_MODE_COLOUR_BURN:
-			/* PDF: a white backdrop stays white, even under black.
-			 */
 			f = As > 0
 				? 1 - VIPS_MIN(1, (1 - Bb) / As)
 				: 0;

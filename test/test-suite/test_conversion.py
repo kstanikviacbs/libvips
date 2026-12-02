@@ -548,23 +548,28 @@ class TestConversion:
                 base_rgb, base_a, over_rgb, over_a, mode)
             assert_almost_equal_objects(comp(0, 0), expected, threshold=0.6)
 
-    def test_composite_luminosity_grey(self):
-        # a black or fully transparent source gives every grey the
-        # luminosity 0, which rounding can leave just below 0
-        grey = pyvips.Image.identity() \
-            .bandjoin([pyvips.Image.identity()] * 2) \
-            .copy(interpretation="srgb")
+    def test_composite_non_separable_grey(self):
+        for ushort, interpretation, mx in [(False, "srgb", 255),
+                                           (True, "rgb16", 65535)]:
+            ramp = pyvips.Image.identity(ushort=ushort)
+            grey = ramp.bandjoin([ramp] * 2).bandjoin(mx) \
+                .copy(interpretation=interpretation)
 
-        for alpha in [0, 128]:
-            overlay = (pyvips.Image.black(256, 1, bands=3)) \
-                .bandjoin(alpha).copy(interpretation="srgb").cast("uchar")
-            luminosity = grey.composite(overlay, "luminosity")
-            over = grey.composite(overlay, "over")
+            for alpha in [0, mx // 2]:
+                black = pyvips.Image.black(ramp.width, 1, bands=3) \
+                    .cast(ramp.format) \
+                    .bandjoin(alpha) \
+                    .copy(interpretation=interpretation)
 
-            assert (luminosity - over).abs().max() < 2
+                luminosity = grey.composite(black, "luminosity")
+                over = grey.composite(black, "over")
+                assert (luminosity - over).abs().max() < 2
+
+                colour = black.composite(grey, "colour")
+                expected = grey[0:3] * (1 - alpha / mx)
+                assert (colour[0:3] - expected).abs().max() < 2
 
     def _blend_separable(self, mode, cs, cb):
-        # the PDF blend functions, on unpremultiplied colours
         if mode == "multiply":
             return cs * cb
         if mode == "screen":
@@ -616,8 +621,6 @@ class TestConversion:
         return pixel(base).composite(pixel(over), mode)(0, 0)
 
     def test_composite_separable(self):
-        # the blend function takes the unpremultiplied colours, so a
-        # semi-transparent source or backdrop counts its alpha once
         modes = ["multiply", "screen", "overlay", "darken", "lighten",
                  "colour-dodge", "colour-burn", "hard-light", "soft-light",
                  "difference", "exclusion"]

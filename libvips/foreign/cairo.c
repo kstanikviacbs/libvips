@@ -141,9 +141,7 @@ vips__premultiplied_rgb1282scrgba(float *restrict p, int n)
 	for (int x = 0; x < n; x++) {
 		float a = p[3];
 
-		// unpremultiply before linearizing: the sRGB curve is not linear,
-		// so linearizing premultiplied values darkens every colour that
-		// is not fully opaque
+		// unpremultiply first, the sRGB curve is not linear
 		float r = a > 0.00001 ? p[0] / a : 0.0F;
 		float g = a > 0.00001 ? p[1] / a : 0.0F;
 		float b = a > 0.00001 ? p[2] / a : 0.0F;
