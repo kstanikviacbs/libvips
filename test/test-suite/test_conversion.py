@@ -452,12 +452,14 @@ class TestConversion:
         x = max(c)
 
         if n < 0:
+            t = l - n
             for i in range(3):
-                c[i] = l + (c[i] - l) * l / (l - n)
+                c[i] = l + (c[i] - l) * l / t if t > 0 else 0
 
         if x > 1:
+            t = x - l
             for i in range(3):
-                c[i] = l + (c[i] - l) * (1 - l) / (x - l)
+                c[i] = l + (c[i] - l) * (1 - l) / t if t > 0 else 1
 
     def _set_lum(self, c, l):
         d = l - self._lum(c)
@@ -546,7 +548,20 @@ class TestConversion:
                 base_rgb, base_a, over_rgb, over_a, mode)
             assert_almost_equal_objects(comp(0, 0), expected, threshold=0.6)
 
-    def test_unpremultiply(self):
+    def test_composite_luminosity_grey(self):
+        # a black or fully transparent source gives every grey the
+        # luminosity 0, which rounding can leave just below 0
+        grey = pyvips.Image.identity() \
+            .bandjoin([pyvips.Image.identity()] * 2) \
+            .copy(interpretation="srgb")
+
+        for alpha in [0, 128]:
+            overlay = (pyvips.Image.black(256, 1, bands=3)) \
+                .bandjoin(alpha).copy(interpretation="srgb").cast("uchar")
+            luminosity = grey.composite(overlay, "luminosity")
+            over = grey.composite(overlay, "over")
+
+            assert (luminosity - over).abs().max() < 2
         for fmt in unsigned_formats + [pyvips.BandFormat.SHORT,
                                        pyvips.BandFormat.INT] + float_formats:
             mx = 255

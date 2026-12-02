@@ -501,14 +501,21 @@ vips_composite_clip_color(double *c)
 	double n = vips_composite_min3(c[0], c[1], c[2]);
 	double x = vips_composite_max3(c[0], c[1], c[2]);
 
+	/* A grey has l == n == x, so the divisors are 0 for a grey that
+	 * rounding pushed just outside 0 - 1.
+	 */
 	if (n < 0) {
+		double t = l - n;
+
 		for (int i = 0; i < 3; i++)
-			c[i] = l + (c[i] - l) * l / (l - n);
+			c[i] = t > 0 ? l + (c[i] - l) * l / t : 0;
 	}
 
 	if (x > 1) {
+		double t = x - l;
+
 		for (int i = 0; i < 3; i++)
-			c[i] = l + (c[i] - l) * (1 - l) / (x - l);
+			c[i] = t > 0 ? l + (c[i] - l) * (1 - l) / t : 1;
 	}
 }
 
@@ -593,13 +600,17 @@ vips_composite_clip_color(float *c)
 	float x = vips_composite_max3(c[0], c[1], c[2]);
 
 	if (n < 0) {
+		float t = l - n;
+
 		for (int i = 0; i < 3; i++)
-			c[i] = l + (c[i] - l) * l / (l - n);
+			c[i] = t > 0 ? l + (c[i] - l) * l / t : 0;
 	}
 
 	if (x > 1) {
+		float t = x - l;
+
 		for (int i = 0; i < 3; i++)
-			c[i] = l + (c[i] - l) * (1 - l) / (x - l);
+			c[i] = t > 0 ? l + (c[i] - l) * (1 - l) / t : 1;
 	}
 }
 
